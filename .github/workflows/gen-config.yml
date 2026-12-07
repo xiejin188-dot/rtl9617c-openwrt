@@ -1,0 +1,40 @@
+name: Generate OpenWrt Config
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'config name (without .config)'
+        default: 'tianyi_tyfza1_2p5g'
+        required: true
+
+jobs:
+  gen-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y build-essential libncurses-dev bison flex git python3 rsync
+
+      - name: Feeds update & install
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Load base diffconfig + defconfig
+        run: |
+          cp configs/${{ github.event.inputs.profile }}.config .config
+          make defconfig
+
+      - name: Export final diffconfig
+        run: |
+          ./scripts/diffconfig.sh > final.diffconfig
+
+      - name: Upload generated diffconfig
+        uses: actions/upload-artifact@v4
+        with:
+          name: diffconfig-${{ github.event.inputs.profile }}
+          path: final.diffconfig
