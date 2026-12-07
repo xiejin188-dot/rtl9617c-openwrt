@@ -1,0 +1,40 @@
+name: Build OpenWrt TYFZA1
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: '配置文件名（不带 .config）'
+        default: 'tianyi_tyfza1_2p5g'
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y build-essential libncurses-dev bison flex git python3 rsync unzip
+
+      - name: Feeds update & install
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Load config & defconfig
+        run: |
+          cp configs/${{ github.event.inputs.profile }}.config .config
+          make defconfig
+
+      - name: Compile firmware
+        run: |
+          make -j$(nproc)
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ github.event.inputs.profile }}
+          path: bin/targets/rtl9617c/generic/
